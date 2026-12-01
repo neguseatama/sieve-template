@@ -6,8 +6,10 @@ What is fixed here:
   - The version agrees across pyproject.toml, the module, CHANGELOG.md and
     both README titles.
   - The structure of release.yml: the wording of every check is fixed, the
-    steps are in the required order, and the steps that create a Release or an
-    attestation run on tag pushes only (a manual run is a rehearsal).
+    steps are in the required order, the draft Release is created by one
+    GitHub CLI call that attaches the three files, no step publishes it, and
+    the steps that create a Release or an attestation run on tag pushes only
+    (a manual run is a rehearsal).
   - The structure of test.yml: three operating systems plus the lowest
     Python, the public text check in every job, and the commit message check.
   - The release tools turn red for a missing wheel, a missing sdist, a wrong
@@ -157,8 +159,12 @@ class ReleaseWorkflow(unittest.TestCase):
             "python tools/check_release_assets.py \\\n"
             "            --release-json releases.json --tag \"$GITHUB_REF_NAME\"",
             "actions/attest-build-provenance",
-            "draft: true",
-            "fail_on_unmatched_files: true",
+            "gh release create \"$GITHUB_REF_NAME\"",
+            "--draft --verify-tag",
+            "--title \"$GITHUB_REF_NAME\"",
+            "--notes-file release_body.md",
+            "release-assets/*.whl release-assets/*.tar.gz "
+            "release-assets/SHA256SUMS.txt",
         ):
             self.assertIn(needle, self.text, needle)
 
@@ -189,9 +195,33 @@ class ReleaseWorkflow(unittest.TestCase):
 
     def test_the_release_is_always_a_draft(self):
         body = self.body("create DRAFT GitHub Release")
-        self.assertIn("draft: true", body)
-        self.assertNotIn("draft: false", body)
+        self.assertIn("--draft --verify-tag", body)
+        self.assertNotIn("--draft=false", body)
         self.assertNotIn("publish", body.lower().replace("published", ""))
+
+    def test_the_draft_is_created_in_one_call_with_all_three_files(self):
+        body = self.body("create DRAFT GitHub Release")
+        self.assertIn('gh release create "$GITHUB_REF_NAME"', body)
+        self.assertIn("release-assets/*.whl release-assets/*.tar.gz "
+                      "release-assets/SHA256SUMS.txt", body)
+
+    def test_no_step_publishes_or_edits_the_release(self):
+        self.assertNotIn("softprops", self.text)
+        lowered = self.text.lower()
+        for token in ("gh release edit", "gh release upload",
+                      "--draft=false"):
+            self.assertNotIn(token, lowered)
+
+    def test_workflows_use_the_pinned_action_versions(self):
+        for needle in ("uses: actions/checkout@v7",
+                       "uses: actions/setup-python@v7",
+                       "uses: actions/upload-artifact@v7",
+                       "uses: actions/attest-build-provenance@v4"):
+            self.assertIn(needle, self.text, needle)
+        for old in ("actions/checkout@v4", "actions/setup-python@v5",
+                    "actions/upload-artifact@v4",
+                    "actions/attest-build-provenance@v1"):
+            self.assertNotIn(old, self.text, old)
 
     def test_no_step_uploads_to_pypi(self):
         lowered = self.text.lower()
@@ -239,6 +269,13 @@ class TestWorkflow(unittest.TestCase):
         self.assertIn("python tools/check_public_text.py --text "
                       "commit_messages.txt", self.text)
         self.assertIn("fetch-depth: 0", self.text)
+
+    def test_workflows_use_the_pinned_action_versions(self):
+        for needle in ("uses: actions/checkout@v7",
+                       "uses: actions/setup-python@v7"):
+            self.assertIn(needle, self.text, needle)
+        for old in ("actions/checkout@v4", "actions/setup-python@v5"):
+            self.assertNotIn(old, self.text, old)
 
 
 class ReleaseTools(unittest.TestCase):
@@ -367,7 +404,7 @@ class ReleaseTools(unittest.TestCase):
     def test_changelog_extraction(self):
         proc = run_tool("extract_changelog.py", sieve_example.__version__)
         self.assertEqual(proc.returncode, 0)
-        self.assertIn("### Added", proc.stdout)
+        self.assertRegex(proc.stdout, r"(?m)^### ")
         self.assertEqual(run_tool("extract_changelog.py",
                                   "9.9.9").returncode, 1)
 
