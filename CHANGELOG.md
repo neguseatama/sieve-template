@@ -1,3 +1,11 @@
+## [0.0.3] - 2026-12-01
+
+### Changed
+
+- The verification of the draft Release retries up to six times, five seconds apart, before the run fails.
+- A draft Release that the API lists with a short delay no longer turns the release run red.
+- The wording of the retry loop is pinned by the structure tests, so the retry behavior is kept by future edits.
+
 ## [0.0.2] - 2026-12-01
 
 ### Changed

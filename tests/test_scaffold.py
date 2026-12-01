@@ -156,8 +156,12 @@ class ReleaseWorkflow(unittest.TestCase):
             "sha256sum *.whl *.tar.gz > SHA256SUMS.txt",
             "sha256sum -c SHA256SUMS.txt",
             "python tools/check_release_assets.py --assets-dir release-assets",
-            "python tools/check_release_assets.py \\\n"
-            "            --release-json releases.json --tag \"$GITHUB_REF_NAME\"",
+            "for i in 1 2 3 4 5 6; do",
+            'gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" '
+            "> releases.json",
+            'if python tools/check_release_assets.py --release-json '
+            'releases.json --tag "$GITHUB_REF_NAME"; then exit 0; fi',
+            "sleep 5",
             "actions/attest-build-provenance",
             "gh release create \"$GITHUB_REF_NAME\"",
             "--draft --verify-tag",

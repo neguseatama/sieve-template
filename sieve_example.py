@@ -7,7 +7,7 @@ package replaces it with its own module (see README.md).
 
 import sys
 
-__version__ = "0.0.2"
+__version__ = "0.0.3"
 
 
 def main(argv=None):
