@@ -20,8 +20,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: extra public text patterns (repository secret)
@@ -70,7 +70,7 @@ jobs:
       - name: verify release assets (fails when wheel or sdist is missing)
         run: python tools/check_release_assets.py --assets-dir release-assets
       - name: keep artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-files
           path: |
@@ -79,22 +79,22 @@ jobs:
             release_body.md
       - name: generate provenance attestation
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-        uses: actions/attest-build-provenance@v1
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             dist/*.whl
             dist/*.tar.gz
       - name: create DRAFT GitHub Release with the staged assets
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          body_path: release_body.md
-          fail_on_unmatched_files: true
-          files: |
-            release-assets/*.whl
-            release-assets/*.tar.gz
-            release-assets/SHA256SUMS.txt
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --draft --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file release_body.md \
+            release-assets/*.whl release-assets/*.tar.gz release-assets/SHA256SUMS.txt
       - name: verify the draft Release has the wheel and sdist attached (before anything is published)
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         shell: bash
