@@ -1,3 +1,14 @@
+## [0.0.2] - 2026-12-01
+
+### Changed
+
+- The release workflow creates the draft GitHub Release with one GitHub CLI call that attaches the wheel, the sdist and `SHA256SUMS.txt` together.
+- Workflow actions are updated to versions that run on Node.js 24.
+
+### Fixed
+
+- Publishing a Release works when release immutability is enabled, because every file is attached while the Release is a draft.
+
 ## [0.0.1] - 2026-11-30
 
 ### Added

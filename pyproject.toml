@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sieve-example"
-version = "0.0.1"
+version = "0.0.2"
 description = "A scaffold for new Sieve packages: tests, CI and a release workflow that are in place before the first line of engine code"
 readme = "README.md"
 authors = [{ name = "Kai IWASAKI" }]

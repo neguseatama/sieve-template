@@ -1,4 +1,4 @@
-# Sieve Example v0.0.1
+# Sieve Example v0.0.2
 
 A scaffold for new Sieve packages. Tests, CI and a release workflow are in
 place before the first line of engine code is written.
