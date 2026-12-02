@@ -1,4 +1,4 @@
-# Sieve Example v0.0.2
+# Sieve Example v0.0.3
 
 新しい Sieve パッケージの足場です。エンジンのコードを書く前に、試験・CI・
 公開の流れをそろえておきます。
